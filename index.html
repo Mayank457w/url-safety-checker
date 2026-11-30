@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShieldCheck — URL Safety & Phishing Analyzer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </span>
+        <div>
+          <span class="brand-name">ShieldCheck</span>
+          <span class="brand-tag">URL Threat &amp; Phishing Analyzer</span>
+        </div>
+      </div>
+      <div class="topbar-meta">
+        <span class="pill">1–10 Safety Scale</span>
+        <span class="pill pill-accent" id="dohStatusBadge" title="Uses DNS-over-HTTPS when online">DNS Check: Ready</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="hero-card">
+      <h1>Check if a URL is safe or phishing</h1>
+      <p class="subtitle">
+        Paste any link to get an instant <strong>1–10 safety score</strong>, threat classification
+        (phishing, credential harvesting, malware payload, obfuscation, or safe), and a full structural breakdown.
+      </p>
+
+      <form id="scanForm" class="scan-form" novalidate>
+        <div class="input-wrap">
+          <svg class="input-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input
+            type="text"
+            id="urlInput"
+            placeholder="Enter URL to inspect (e.g., https://example.com/login)"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="URL to analyze"
+            required
+          />
+          <button type="button" id="clearBtn" class="clear-btn" title="Clear input" aria-label="Clear input" hidden>&times;</button>
+        </div>
+        <button type="submit" id="scanBtn" class="scan-btn">Analyze URL</button>
+      </form>
+
+      <div class="presets">
+        <span class="presets-label">Try examples:</span>
+        <button type="button" class="preset-chip" data-url="https://github.com/login">Safe (GitHub)</button>
+        <button type="button" class="preset-chip" data-url="http://paypa1-secure-verify.xyz/login?session=8923">Phishing (Typosquat)</button>
+        <button type="button" class="preset-chip" data-url="https://accounts.google.com@192.168.1.45:8080/auth/verify">Credential Trick (@)</button>
+        <button type="button" class="preset-chip" data-url="https://cdn-updates.top/download/security_patch.exe">Malware Payload</button>
+        <button type="button" class="preset-chip" data-url="https://bit.ly/3xExample">URL Shortener</button>
+      </div>
+    </section>
+
+    <section id="resultsSection" class="results-section" hidden aria-live="polite">
+      <div class="results-grid">
+        <!-- Score Gauge Card -->
+        <article class="card score-card">
+          <div class="card-header">
+            <h2>Safety Score</h2>
+            <span id="verdictBadge" class="verdict-badge">--</span>
+          </div>
+
+          <div class="gauge-wrap">
+            <svg class="gauge-svg" viewBox="0 0 160 160" aria-hidden="true">
+              <circle class="gauge-track" cx="80" cy="80" r="66" />
+              <circle class="gauge-progress" id="gaugeProgress" cx="80" cy="80" r="66" />
+            </svg>
+            <div class="gauge-center">
+              <span id="scoreNumber" class="score-number">-</span>
+              <span class="score-denom">/ 10</span>
+            </div>
+          </div>
+
+          <p class="score-scale-note">1 = Critical Risk &bull; 10 = Very Safe</p>
+        </article>
+
+        <!-- Classification Card -->
+        <article class="card classification-card">
+          <div class="card-header">
+            <h2>Threat Classification</h2>
+            <button type="button" id="copyReportBtn" class="btn-ghost">Copy Report</button>
+          </div>
+
+          <div class="threat-type-box">
+            <span class="meta-label">Detected Category</span>
+            <div id="threatCategory" class="threat-category">--</div>
+            <p id="threatSummary" class="threat-summary">--</p>
+          </div>
+
+          <div class="stats-row">
+            <div class="stat-box stat-danger">
+              <span class="stat-val" id="riskCount">0</span>
+              <span class="stat-lbl">Risk Signals</span>
+            </div>
+            <div class="stat-box stat-warn">
+              <span class="stat-val" id="warnCount">0</span>
+              <span class="stat-lbl">Warnings</span>
+            </div>
+            <div class="stat-box stat-ok">
+              <span class="stat-val" id="passCount">0</span>
+              <span class="stat-lbl">Passed Checks</span>
+            </div>
+          </div>
+
+          <div class="dns-box" id="dnsBox">
+            <span class="meta-label">Live DNS Lookup (DoH)</span>
+            <div id="dnsResult" class="dns-result">Checking...</div>
+          </div>
+        </article>
+      </div>
+
+      <!-- URL Anatomy Card -->
+      <article class="card anatomy-card">
+        <div class="card-header">
+          <h2>URL Anatomy Breakdown</h2>
+          <span id="analyzedUrlDisplay" class="mono-truncate"></span>
+        </div>
+        <div id="anatomyGrid" class="anatomy-grid"></div>
+      </article>
+
+      <!-- Detailed Signals Card -->
+      <article class="card signals-card">
+        <div class="card-header">
+          <h2>Inspection Signals &amp; Reasoning</h2>
+        </div>
+        <ul id="signalsList" class="signals-list"></ul>
+      </article>
+    </section>
+
+    <!-- Scan History -->
+    <section class="card history-card">
+      <div class="card-header">
+        <h2>Recent Scans</h2>
+        <button type="button" id="clearHistoryBtn" class="btn-ghost">Clear History</button>
+      </div>
+      <div id="historyList" class="history-list">
+        <p class="empty-state">No URLs scanned yet. Enter a URL above to begin.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer container">
+    <p>
+      Note: ShieldCheck performs local heuristic, structural, typosquatting, and optional DNS-over-HTTPS checks.
+      Always exercise caution with unfamiliar links even if they score high.
+    </p>
+  </footer>
+
+  <script src="analyzer.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
